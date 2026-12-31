@@ -125,7 +125,7 @@ Main tools: pandas for the data, pvlib for solar physics, SciPy for the statisti
 
 ## Tests
 
-`make test` runs 48 tests: file and schema errors, physical limits, energy sums checked by hand, a known dust rate recovered from noisy data, the false-alarm rate of the comparison, complete runs on synthetic stations, and the dashboard. Three of them need the downloaded data and are skipped in CI.
+`make test` runs 47 tests: file and schema errors, physical limits, energy sums checked by hand, a known dust rate recovered from noisy data, the false-alarm rate of the comparison, complete runs on synthetic stations, and the dashboard. Three of them need the downloaded data and are skipped in CI.
 
 ## Limitations
 
