@@ -1,5 +1,6 @@
 
-data/*.csv
+# Raw measurement files are downloaded, not versioned
+/data/
 
  Byte-compiled / optimized / DLL files
 __pycache__/
