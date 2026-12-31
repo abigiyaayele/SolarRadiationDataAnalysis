@@ -11,16 +11,14 @@ import streamlit as st
 
 REPORTS = Path(__file__).parent.parent / "reports"
 # One fixed colour per site, so filtering never repaints the sites that stay.
-COLOURS = {
-    "malanville": "#257de0", "parakou": "#f47230", "dapaong": "#00b894",
-    "davie": "#f2a600", "bumbuna": "#ee7fac", "kenema": "#008a17",
-}  # fmt: skip
+COLOURS = {"malanville": "#257de0", "dapaong": "#f47230", "bumbuna": "#00b894"}
 MEASURES = {
     "Simulated output (kWh per kWp per day)": "yield",
-    "Global irradiation (kWh/m² per day)": "ghi",
+    "Global horizontal irradiation (kWh/m² per day)": "ghi",
     "Direct normal irradiation (kWh/m² per day)": "dni",
     "Diffuse irradiation (kWh/m² per day)": "dhi",
     "Clearness index": "clearness",
+    "Output relative to a clean module": "soiling_ratio",
     "Daytime air temperature (°C)": "air_temperature",
 }
 
@@ -44,7 +42,7 @@ results, daily = load()
 stations = results["stations"]
 
 st.caption(
-    "Ground measurements: World Bank / ESMAP via energydata.info, CC BY 4.0. "
+    "Ground measurements: World Bank / ESMAP (energydata.info), CC BY 4.0. "
     "Output is a simulation of a fixed-tilt system, not measured production."
 )
 chosen = st.multiselect(
@@ -64,12 +62,12 @@ table = pd.DataFrame(
             "GHI, kWh/m² a year": stations[key]["annual_ghi"],
             "DNI, kWh/m² a year": stations[key]["annual_dni"],
             "Diffuse share, %": 100 * stations[key]["diffuse_share"],
-            "Valid days, %": 100 * stations[key]["valid_days"] / stations[key]["days"],
+            "Lost to dust, %": 100 * stations[key]["soiling"]["annual_loss"],
         }
         for key in chosen
     }
 ).T
-st.dataframe(table.style.format("{:,.0f}"))
+st.dataframe(table.style.format("{:,.1f}"))
 
 label = st.selectbox("Measure", list(MEASURES))
 column = MEASURES[label]
@@ -84,8 +82,6 @@ for key in chosen:
         mode="lines",
         line={"color": COLOURS.get(key), "width": 2},
     )
-figure.update_layout(
-    hovermode="x unified", yaxis_title=label, margin={"t": 20}, legend={"orientation": "h"}
-)
+figure.update_layout(hovermode="x unified", margin={"t": 20}, legend={"orientation": "h"})
 st.plotly_chart(figure, width="stretch")
 st.caption("Monthly average of valid days. Months with fewer than 20 valid days are left out.")
