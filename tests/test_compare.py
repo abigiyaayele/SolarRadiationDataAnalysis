@@ -7,7 +7,7 @@ import pytest
 from solar_potential.compare import holm, paired_difference
 
 
-def weather(seed: int, days: int = 730, memory: float = 0.7) -> pd.Series:
+def weather(seed: int, days: int = 365, memory: float = 0.7) -> pd.Series:
     """Daily values with spells of similar weather, as real days have."""
     generator = np.random.default_rng(seed)
     values = np.zeros(days)
@@ -32,11 +32,20 @@ def test_false_alarm_rate_is_near_five_percent(config):
     assert alarms <= 32  # 8 %; resampling single days instead of blocks gives about 40 %
 
 
-def test_common_dates_only_and_all_seasons_required(config):
+def test_common_days_only_and_all_seasons_required(config):
     first, second = weather(1), weather(2)
-    assert paired_difference(first, second.iloc[100:], config.statistics)["days"] == 630
+    assert paired_difference(first, second.iloc[10:], config.statistics)["days"] == 355
     with pytest.raises(ValueError, match="twelve"):
         paired_difference(first, second.iloc[:200], config.statistics)
+
+
+def test_days_are_matched_across_campaigns_that_started_apart(config):
+    """The stations' years overlap by only ten months, but every calendar day has a partner."""
+    season = pd.Series(range(365), index=pd.date_range("2021-01-01", periods=365), dtype=float)
+    first = pd.Series(season.to_numpy(), index=pd.date_range("2022-01-01", periods=365))
+    result = paired_difference(first, season, config.statistics)
+    assert result["days"] == 365
+    assert result["difference"] == 0
 
 
 def test_holm_matches_a_worked_example():

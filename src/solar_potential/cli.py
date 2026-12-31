@@ -14,7 +14,7 @@ from solar_potential.config import DEFAULT_CONFIG, load_config
 from solar_potential.download import (
     CHECKSUM_FILE,
     ChecksumError,
-    download_station,
+    download_archive,
     load_checksums,
     sha256,
 )
@@ -41,11 +41,9 @@ def main(argv: list[str] | None = None) -> int:
         config = load_config(arguments.config)
         if arguments.command in ("download", "all"):
             known = {} if arguments.record_checksums else load_checksums()
-            files = [
-                path
-                for station in config.stations.values()
-                for path in download_station(station, config.paths.raw, known)
-            ]
+            files = download_archive(
+                config.archive, config.stations.values(), config.paths.raw, known
+            )
             if arguments.record_checksums:
                 recorded = {path.name: sha256(path) for path in files}
                 CHECKSUM_FILE.write_text(json.dumps(recorded, indent=2) + "\n")

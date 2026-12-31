@@ -1,4 +1,4 @@
-"""Turn minute data into daily, monthly and typical-year totals without hiding gaps."""
+"""Turn minute data into daily, monthly and annual totals without hiding gaps."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import pandas as pd
 from solar_potential.config import QualitySettings
 
 MINUTES_TO_KWH = 1 / 60 / 1000
-# Average month lengths, so that a typical year has 365.25 days.
+# Average month lengths, so that a year has 365.25 days.
 MONTH_DAYS = pd.Series([31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31], index=range(1, 13))
 
 
@@ -68,19 +68,7 @@ def monthly_means(daily: pd.DataFrame, column: str, settings: QualitySettings) -
     return per_month.groupby(level=1).mean().reindex(range(1, 13))
 
 
-def typical_annual_total(daily: pd.DataFrame, column: str, settings: QualitySettings) -> float:
+def annual_total(daily: pd.DataFrame, column: str, settings: QualitySettings) -> float:
     """Annual total from monthly means. NaN if any calendar month has no usable data."""
     means = monthly_means(daily, column, settings)
     return float((means * MONTH_DAYS).sum(skipna=False))
-
-
-def campaign_year_totals(daily: pd.DataFrame, column: str) -> list[float]:
-    """Total for each complete 365-day campaign year, scaled for the days left out."""
-    start = daily.index.min()
-    totals = []
-    while start + pd.Timedelta(days=364) <= daily.index.max():
-        year = daily.loc[start : start + pd.Timedelta(days=364), column]
-        by_month = year.groupby(pd.DatetimeIndex(year.index).month)
-        totals.append(float((by_month.mean() * by_month.size()).sum()))
-        start += pd.Timedelta(days=365)
-    return totals

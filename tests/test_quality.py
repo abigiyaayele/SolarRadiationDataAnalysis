@@ -57,6 +57,16 @@ def test_night_offset_becomes_zero_not_missing(clear_week, sun, config):
     assert (clear_week["GHI"] < 0).any()
 
 
+def test_sensor_offset_at_sunrise_is_not_a_gap(clear_week, sun, config):
+    data = clear_week.copy()
+    sunrise = sun.index[(sun["zenith"] > 85) & (sun["zenith"] < 90)]
+    data.loc[sunrise, "GHI"] = -9.0  # thermopile offset lingering after a cold night
+    data.loc[NOON, "GHI"] = -9.0  # impossible at noon
+    cleaned = clean_irradiance(data, sun, flag_irradiance(data, sun), config.quality)
+    assert (cleaned.loc[sunrise, "GHI"] == 0).all()
+    assert cleaned.loc[NOON, "GHI"] > 500  # replaced from its neighbours
+
+
 def test_only_short_gaps_are_bridged():
     series = pd.Series([0.0, np.nan, np.nan, 3.0, *[np.nan] * 5, 9.0])
     filled = bridge_short_gaps(series, longest=2)

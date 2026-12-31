@@ -37,18 +37,14 @@ def test_unreadable_timestamp_is_rejected(tmp_path, clear_week):
         read_station_file(path)
 
 
-def test_gap_between_files_becomes_missing_rows(tmp_path, clear_week):
-    first = write(tmp_path / "a.csv", clear_week.iloc[:100])
-    second = write(tmp_path / "b.csv", clear_week.iloc[130:200])
-    joined = load_station([second, first])
-    assert len(joined) == 200
-    assert joined["GHI"].isna().sum() == 30
+def test_missing_minutes_become_missing_rows(tmp_path, clear_week):
+    path = write(tmp_path / "a.csv", pd.concat([clear_week.iloc[130:200], clear_week.iloc[:100]]))
+    loaded = load_station(path)
+    assert len(loaded) == 200
+    assert loaded["GHI"].isna().sum() == 30
 
 
-def test_identical_overlap_is_merged_but_conflict_is_an_error(tmp_path, clear_week):
-    first = write(tmp_path / "a.csv", clear_week.iloc[:100])
-    same = write(tmp_path / "b.csv", clear_week.iloc[90:150])
-    assert len(load_station([first, same])) == 150
-    different = write(tmp_path / "c.csv", clear_week.iloc[90:150] + 1)
-    with pytest.raises(SchemaError, match="share a timestamp"):
-        load_station([first, different])
+def test_repeated_timestamp_is_an_error(tmp_path, clear_week):
+    path = write(tmp_path / "a.csv", pd.concat([clear_week.iloc[:10], clear_week.iloc[5:6]]))
+    with pytest.raises(SchemaError, match="repeated"):
+        load_station(path)

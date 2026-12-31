@@ -46,4 +46,3 @@ ignore_missing_imports = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
-markers = ["network: downloads from energydata.info", "realdata: needs the downloaded measurement files"]

@@ -1,6 +1,8 @@
 """End-to-end runs on synthetic files, through the same entry point a user calls."""
 
 import json
+import shutil
+import zipfile
 
 import numpy as np
 import pandas as pd
@@ -21,7 +23,7 @@ def workspace(tmp_path_factory, config):
     settings = yaml.safe_load((ROOT / "configs/assessment.yaml").read_text(encoding="utf-8"))
     kept = {key: settings["stations"][key] for key in ("malanville", "bumbuna")}
     for (key, station), cloud in zip(kept.items(), (1.0, 0.67), strict=True):
-        station["files"] = [f"https://example.invalid/{key}.csv"]
+        station["file"] = f"{key}.csv"
         data = make_station_data(config.stations[key], "2022-01-01", 370, cloud, seed=len(key))
         (folder / "raw").mkdir(exist_ok=True)
         data.round(1).to_csv(folder / "raw" / f"{key}.csv", date_format="%Y-%m-%d %H:%M")
@@ -101,6 +103,22 @@ def test_interrupted_download_leaves_no_data_file(tmp_path, monkeypatch):
     with pytest.raises(ConnectionError):
         fetch("https://example.invalid/a.csv", tmp_path / "a.csv")
     assert not (tmp_path / "a.csv").exists()
+
+
+def test_archive_is_unpacked_by_name(workspace, tmp_path, monkeypatch, config):
+    archive = tmp_path / "source.zip"
+    with zipfile.ZipFile(archive, "w") as bundle:
+        for station in config.stations.values():
+            bundle.writestr(station.file, "data")
+        bundle.writestr("../outside.csv", "unwanted")
+    monkeypatch.setattr(download, "fetch", lambda url, target: shutil.copy(archive, target))
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    download.download_archive("https://example.invalid", config.stations.values(), raw, {})
+    assert sorted(p.name for p in raw.iterdir()) == sorted(
+        station.file for station in config.stations.values()
+    )
+    assert not (tmp_path / "outside.csv").exists()
 
 
 @pytest.mark.skipif(not (ROOT / "reports/results.json").exists(), reason="no committed results")

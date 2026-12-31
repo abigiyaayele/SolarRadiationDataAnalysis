@@ -5,10 +5,9 @@ import pandas as pd
 import pytest
 
 from solar_potential.aggregate import (
-    campaign_year_totals,
+    annual_total,
     daily_table,
     monthly_means,
-    typical_annual_total,
 )
 from solar_potential.energy import simulate
 from solar_potential.quality import clean_irradiance, flag_irradiance, solar_geometry
@@ -70,13 +69,12 @@ def constant_days(start="2021-08-09", periods=730, value=5.0) -> pd.DataFrame:
 
 def test_annual_total_of_constant_days(config):
     daily = constant_days()
-    assert typical_annual_total(daily, "ghi", config.quality) == pytest.approx(5 * 365.25)
-    assert campaign_year_totals(daily, "ghi") == pytest.approx([1825, 1825])
+    assert annual_total(daily, "ghi", config.quality) == pytest.approx(5 * 365.25)
 
 
 def test_missing_season_gives_no_annual_total(config):
     daily = constant_days(periods=300)
-    assert np.isnan(typical_annual_total(daily, "ghi", config.quality))
+    assert np.isnan(annual_total(daily, "ghi", config.quality))
 
 
 def test_uneven_gaps_do_not_bias_the_annual_total(config):
@@ -84,7 +82,7 @@ def test_uneven_gaps_do_not_bias_the_annual_total(config):
     daily = constant_days()
     wet = daily.index.month == 8
     daily.loc[wet, "ghi"] = 3.0
-    full = typical_annual_total(daily, "ghi", config.quality)
+    full = annual_total(daily, "ghi", config.quality)
     daily.loc[daily.index[wet][:8], "ghi"] = np.nan
-    assert typical_annual_total(daily, "ghi", config.quality) == pytest.approx(full)
+    assert annual_total(daily, "ghi", config.quality) == pytest.approx(full)
     assert monthly_means(daily, "ghi", config.quality)[8] == pytest.approx(3.0)

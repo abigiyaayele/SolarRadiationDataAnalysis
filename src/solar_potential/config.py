@@ -19,7 +19,7 @@ class Station:
     longitude: float
     elevation: float
     utc_offset: int
-    files: tuple[str, ...]
+    file: str
 
 
 @dataclass(frozen=True)
@@ -46,6 +46,13 @@ class PVSystem:
 
 
 @dataclass(frozen=True)
+class SoilingSettings:
+    recovery_step: float
+    clean_quantile: float
+    cleaning_intervals: tuple[int, ...]
+
+
+@dataclass(frozen=True)
 class StatisticsSettings:
     bootstrap_samples: int
     block_days: int
@@ -56,23 +63,25 @@ class StatisticsSettings:
 @dataclass(frozen=True)
 class Config:
     paths: Paths
+    archive: str
     stations: dict[str, Station]
     quality: QualitySettings
     pv_system: PVSystem
+    soiling: SoilingSettings
     statistics: StatisticsSettings
 
 
 def load_config(path: Path = DEFAULT_CONFIG) -> Config:
     """Read the YAML file. Relative paths in it are relative to the working directory."""
     raw = yaml.safe_load(path.read_text(encoding="utf-8"))
-    stations = {
-        key: Station(key=key, **{**values, "files": tuple(values["files"])})
-        for key, values in raw["stations"].items()
-    }
+    stations = {key: Station(key=key, **values) for key, values in raw["stations"].items()}
+    soiling = raw["soiling"] | {"cleaning_intervals": tuple(raw["soiling"]["cleaning_intervals"])}
     return Config(
         paths=Paths(**{key: Path(value) for key, value in raw["paths"].items()}),
+        archive=raw["archive"],
         stations=stations,
         quality=QualitySettings(**raw["quality"]),
         pv_system=PVSystem(**raw["pv_system"]),
+        soiling=SoilingSettings(**soiling),
         statistics=StatisticsSettings(**raw["statistics"]),
     )

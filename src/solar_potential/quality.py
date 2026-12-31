@@ -15,6 +15,7 @@ from solar_potential.config import QualitySettings, Station
 
 IRRADIANCE = ["GHI", "DNI", "DHI"]
 SOLAR_CONSTANT_METHOD = "spencer"
+LOW_SUN = 80  # degrees from overhead
 
 
 def solar_geometry(index: pd.DatetimeIndex, station: Station) -> pd.DataFrame:
@@ -42,8 +43,8 @@ def solar_geometry(index: pd.DatetimeIndex, station: Station) -> pd.DataFrame:
 def clock_error_minutes(ghi: pd.Series, station: Station) -> float:
     """Estimate how far the station clock is from solar geometry, in minutes.
 
-    Weather is as likely before noon as after it over a year or more only roughly, so an error of
-    several minutes is expected. A wrong time zone shows up as about 60.
+    Mornings and afternoons are not equally cloudy, so a few minutes are expected. A wrong time
+    zone shows up as about 60.
     """
     sample = ghi.dropna().iloc[::5]
     correlations = {}
@@ -90,14 +91,17 @@ def clean_irradiance(
     """Blank impossible readings, bridge short gaps, and set night and sensor offsets to zero.
 
     Thermopile sensors read a few W/m² below zero at night because they lose heat to the sky.
-    That is expected behaviour, not a bad measurement, so it becomes zero, not missing.
+    That is expected behaviour, not a bad measurement, so it becomes zero, not missing. The
+    offset lingers around sunrise and sunset, so negatives there are treated the same way.
     Failed closure is reported but does not remove data, because it does not say which of the
     three sensors is wrong.
     """
     cleaned = data.copy()
+    low_sun_offset = cleaned[IRRADIANCE].lt(0).mul(sun["zenith"] > LOW_SUN, axis=0)
+    cleaned[IRRADIANCE] = cleaned[IRRADIANCE].mask(low_sun_offset, 0.0)
     limits = {"GHI": "ghi_limit", "DNI": "dni_limit", "DHI": "dhi_limit"}
     for column, test in limits.items():
-        series = cleaned[column].mask(flags[test])
+        series = cleaned[column].mask(flags[test] & ~low_sun_offset[column])
         cleaned[column] = bridge_short_gaps(series, settings.max_interpolated_gap_minutes).clip(
             lower=0
         )

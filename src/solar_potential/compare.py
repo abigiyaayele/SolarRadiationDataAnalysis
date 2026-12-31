@@ -1,7 +1,7 @@
 """Statistical comparison of sites from daily totals.
 
 Minute readings are far from independent, so an ANOVA on 525,600 rows per site reports a tiny
-p-value for any difference at all. Here sites are compared on the same dates, calendar months
+p-value for any difference at all. Here sites are compared on the same calendar days, months
 weigh equally, and blocks of days are resampled so that spells of similar weather stay together.
 """
 
@@ -16,11 +16,22 @@ from scipy import stats
 from solar_potential.config import StatisticsSettings
 
 
+def by_calendar_day(series: pd.Series) -> pd.Series:
+    """Index by month and day (written in leap year 2000), averaging if a day occurs twice."""
+    index = pd.DatetimeIndex(series.index)
+    day = pd.to_datetime({"year": 2000, "month": index.month, "day": index.day})
+    return series.groupby(day.to_numpy()).mean()
+
+
 def paired_difference(
     first: pd.Series, second: pd.Series, settings: StatisticsSettings
 ) -> dict[str, float]:
-    """Season-balanced mean of ``first - second`` with a moving-block bootstrap interval."""
-    difference = (first - second).dropna()
+    """Season-balanced mean of ``first - second`` with a moving-block bootstrap interval.
+
+    Days are matched by month and day, not by year: the campaigns started up to twelve weeks
+    apart, and matching full dates would leave no August to October days for Benin.
+    """
+    difference = (by_calendar_day(first) - by_calendar_day(second)).dropna()
     month = pd.Series(pd.DatetimeIndex(difference.index).month, index=difference.index)
     if month.nunique() < 12:
         raise ValueError("The sites need common valid days in all twelve calendar months")

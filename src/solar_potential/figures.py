@@ -14,6 +14,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 from matplotlib.axes import Axes
 from matplotlib.colors import LinearSegmentedColormap
+from matplotlib.dates import DateFormatter
 from matplotlib.figure import Figure
 
 from solar_potential.aggregate import monthly_means
@@ -56,7 +57,7 @@ def annual_resource(results: dict[str, Any]) -> Figure:
     axis.set_xlabel("Global horizontal irradiation, kWh/m² a year", color=MUTED)
     axis.set_xlim(0, max(s["annual_ghi"] for s in stations) * 1.12)
     axis.legend(frameon=False, ncols=2, loc="upper left", bbox_to_anchor=(0, -0.18))
-    style(axis, "Sunlight reaching the ground in a typical year")
+    style(axis, "Sunlight reaching the ground in the measured year")
     return figure
 
 
@@ -106,7 +107,30 @@ def differences(results: dict[str, Any]) -> Figure:
     axis.axvline(0, color=MUTED, linewidth=1)
     axis.grid(axis="x", color="#e6e6e6", linewidth=0.8)
     axis.set_xlabel("Difference in daily output, kWh per kWp, with 95% interval", color=MUTED)
-    style(axis, f"Output compared with {results['stations'][best]['name']} on the same days")
+    style(
+        axis, f"Output compared with {results['stations'][best]['name']} on the same calendar days"
+    )
+    return figure
+
+
+def dust(results: dict[str, Any], daily: dict[str, pd.DataFrame]) -> Figure:
+    keys = results["ranking"]["base"]
+    figure, axes = plt.subplots(
+        len(keys), 1, figsize=(9, 1.9 * len(keys)), sharex=True, sharey=True
+    )
+    for axis, key in zip(axes, keys, strict=True):
+        ratio = 100 * daily[key]["soiling_ratio"]
+        axis.plot(ratio.index, ratio, color=BLUE, linewidth=1.5)
+        axis.grid(axis="y", color="#e6e6e6", linewidth=0.8)
+        axis.yaxis.set_major_formatter("{x:.0f}%")
+        style(axis, labels(results, [key])[0])
+        axis.title.set_fontsize(10)
+    axes[-1].xaxis.set_major_formatter(DateFormatter("%b %Y"))
+    figure.suptitle(
+        "Output of the rarely washed module, relative to the regularly washed one",
+        x=0.06, ha="left", color=INK, fontsize=12,
+    )  # fmt: skip
+    figure.tight_layout()
     return figure
 
 
@@ -115,3 +139,4 @@ def draw_all(results: dict[str, Any], daily: dict[str, pd.DataFrame], config: Co
     save(annual_resource(results), folder / "annual_resource.png")
     save(monthly_yield(results, daily, config), folder / "monthly_yield.png")
     save(differences(results), folder / "differences.png")
+    save(dust(results, daily), folder / "soiling.png")

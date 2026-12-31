@@ -5,6 +5,9 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import shutil
+import zipfile
+from collections.abc import Iterable
 from pathlib import Path
 
 import requests
@@ -18,10 +21,6 @@ CHECKSUM_FILE = Path("configs/checksums.json")
 
 class ChecksumError(RuntimeError):
     """A file differs from the one the published results were computed from."""
-
-
-def raw_path(url: str, raw_dir: Path) -> Path:
-    return raw_dir / url.rsplit("/", 1)[-1]
 
 
 def sha256(path: Path) -> str:
@@ -56,15 +55,22 @@ def fetch(url: str, target: Path, timeout: int = 60) -> None:
     partial.replace(target)
 
 
-def download_station(station: Station, raw_dir: Path, checksums: dict[str, str]) -> list[Path]:
-    paths = []
-    for url in station.files:
-        target = raw_path(url, raw_dir)
-        if target.exists():
-            logger.info("Already downloaded: %s", target.name)
-        else:
-            logger.info("Downloading %s", target.name)
-            fetch(url, target)
-        verify(target, checksums)
-        paths.append(target)
+def download_archive(
+    url: str, stations: Iterable[Station], raw_dir: Path, checksums: dict[str, str]
+) -> list[Path]:
+    """Fetch the archive if any station file is absent, then verify every file."""
+    paths = [raw_dir / station.file for station in stations]
+    absent = [path for path in paths if not path.exists()]
+    if absent:
+        logger.info("Downloading %s", url)
+        archive = raw_dir / "archive.zip"
+        fetch(url, archive)
+        with zipfile.ZipFile(archive) as bundle:
+            for path in absent:
+                # Read by exact name: nothing else in the archive can reach the disk.
+                with bundle.open(path.name) as source, path.open("wb") as target:
+                    shutil.copyfileobj(source, target)
+        archive.unlink()
+    for path in paths:
+        verify(path, checksums)
     return paths

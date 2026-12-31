@@ -3,8 +3,12 @@ paths:
   raw: data/raw
   results: reports
 
-# World Bank / ESMAP measurement campaign, published on energydata.info under CC BY 4.0.
-# Coordinates: SolarStations.org station catalogue (Zenodo record 14223819).
+# The three station files, as one public archive. Measured by CSP Services for the World Bank /
+# West African Power Pool; original publication: energydata.info, CC BY 4.0. That site blocks
+# scripted downloads, so the pipeline uses this copy and checks it against recorded checksums.
+archive: https://www.kaggle.com/api/v1/datasets/download/elsabetyemane/10-academy-ai-mastery-week0
+
+# Coordinates: SolarStations.org catalogue (Zenodo record 14223819).
 # utc_offset is the clock the files are assumed to use; the pipeline verifies it from the sun.
 stations:
   malanville:
@@ -14,19 +18,7 @@ stations:
     longitude: 3.37349
     elevation: 184
     utc_offset: 1
-    files:
-      - https://energydata.info/dataset/0548acf0-9e27-4589-97d5-eeaa1d10aed6/resource/3cec0a50-e1f4-469e-aa20-5ee5e5fef7c5/download/solar-measurements_benin-malanville_qc.csv
-      - https://energydata.info/dataset/0548acf0-9e27-4589-97d5-eeaa1d10aed6/resource/04116886-ec60-41c4-b43b-8c4dc4409ee9/download/solar-measurements_benin-malanville_qc_year2.csv
-  parakou:
-    name: Parakou
-    country: Benin
-    latitude: 9.33117
-    longitude: 2.59119
-    elevation: 387
-    utc_offset: 1
-    files:
-      - https://energydata.info/dataset/0548acf0-9e27-4589-97d5-eeaa1d10aed6/resource/66bee296-f361-4f5f-ac85-4980e1a36db3/download/solar-measurements_benin-parakou_qc.csv
-      - https://energydata.info/dataset/0548acf0-9e27-4589-97d5-eeaa1d10aed6/resource/35d3b83a-e5fa-4461-b3d6-3a9fd45b8fd0/download/solar-measurements_benin-parakou_qc_year2.csv
+    file: benin-malanville.csv
   dapaong:
     name: Dapaong
     country: Togo
@@ -34,19 +26,7 @@ stations:
     longitude: 0.18984
     elevation: 310
     utc_offset: 0
-    files:
-      - https://energydata.info/dataset/2f1eea5f-ab2c-44a1-b22b-a3255a8d9a30/resource/572bd454-53b0-4fac-a763-73f3de926eda/download/solar-measurements_togo-dapaong_qc.csv
-      - https://energydata.info/dataset/2f1eea5f-ab2c-44a1-b22b-a3255a8d9a30/resource/4e2b7244-457a-491e-ae3d-09826e6ca3a7/download/solar-measurements_togo-dapaong_qc_year2.csv
-  davie:
-    name: Davié
-    country: Togo
-    latitude: 6.39307
-    longitude: 1.18647
-    elevation: 91
-    utc_offset: 0
-    files:
-      - https://energydata.info/dataset/2f1eea5f-ab2c-44a1-b22b-a3255a8d9a30/resource/92ee642d-4250-4f3b-ab1d-57832b7a96f4/download/solar-measurements_togo-davie_qc.csv
-      - https://energydata.info/dataset/2f1eea5f-ab2c-44a1-b22b-a3255a8d9a30/resource/949da2c8-0dc7-46c3-b720-768b31cdaceb/download/solar-measurements_togo-davie_qc_year2.csv
+    file: togo-dapaong_qc.csv
   bumbuna:
     name: Bumbuna
     country: Sierra Leone
@@ -54,33 +34,27 @@ stations:
     longitude: -11.76454
     elevation: 140
     utc_offset: 0
-    files:
-      - https://energydata.info/dataset/bac2f57d-1cd6-4f73-a396-a21ebfa8d332/resource/a71fbfda-e6a6-4a04-a244-2a4ca8f418f5/download/solar-measurements_sierraleone-bumbuna_qc.csv
-      - https://energydata.info/dataset/bac2f57d-1cd6-4f73-a396-a21ebfa8d332/resource/4f7d3b60-68ee-425a-914b-2baf11f9c601/download/solar-measurements_sierraleone-bumbuna_qc_year2.csv
-  kenema:
-    name: Kenema
-    country: Sierra Leone
-    latitude: 7.81879
-    longitude: -11.18137
-    elevation: 145
-    utc_offset: 0
-    files:
-      - https://energydata.info/dataset/bac2f57d-1cd6-4f73-a396-a21ebfa8d332/resource/2b2fb804-1f15-4990-9541-489fefc5173c/download/solar-measurements_sierraleone-kenema_qc.csv
-      - https://energydata.info/dataset/bac2f57d-1cd6-4f73-a396-a21ebfa8d332/resource/0a7a5126-c90c-466c-94da-b4ab952e1acc/download/solar-measurements_sierraleone-kenema_qc_year2.csv
+    file: sierraleone-bumbuna.csv
 
 quality:
   max_interpolated_gap_minutes: 15
   min_daytime_coverage: 0.95      # a day below this is left out of daily totals
-  min_valid_days_per_month: 20    # a month below this is left out of the annual total
+  min_valid_days_per_month: 20    # a month below this gives no annual total
 
 # Simulated plant: a typical fixed-tilt crystalline-silicon system, for ranking sites.
 pv_system:
   tilt_degrees: 12
   azimuth_degrees: 180
   temperature_coefficient: -0.0035   # per degree C
-  system_losses: 0.14                # PVWatts default, includes 2 % soiling
+  # PVWatts default of 14 % without its 2 % soiling term: soiling is measured here instead.
+  system_losses: 0.122
   inverter_efficiency: 0.96
   albedo: 0.2
+
+soiling:
+  recovery_step: 0.02       # a one-day rise this large means the panel was washed
+  clean_quantile: 0.95      # level of the module ratio taken as "both modules clean"
+  cleaning_intervals: [7, 14, 30]
 
 statistics:
   bootstrap_samples: 5000
