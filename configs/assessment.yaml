@@ -1,0 +1,63 @@
+# Everything a reader may want to change lives here, not in the code.
+paths:
+  raw: data/raw
+  results: reports
+
+# The three station files, as one public archive. Measured by CSP Services for the World Bank /
+# West African Power Pool; original publication: energydata.info, CC BY 4.0. That site blocks
+# scripted downloads, so the pipeline uses this copy and checks it against recorded checksums.
+archive: https://www.kaggle.com/api/v1/datasets/download/elsabetyemane/10-academy-ai-mastery-week0
+
+# Coordinates: SolarStations.org catalogue (Zenodo record 14223819).
+# utc_offset is the clock the files are assumed to use; the pipeline verifies it from the sun.
+stations:
+  malanville:
+    name: Malanville
+    country: Benin
+    latitude: 11.78272
+    longitude: 3.37349
+    elevation: 184
+    utc_offset: 1
+    file: benin-malanville.csv
+  dapaong:
+    name: Dapaong
+    country: Togo
+    latitude: 10.89189
+    longitude: 0.18984
+    elevation: 310
+    utc_offset: 0
+    file: togo-dapaong_qc.csv
+  bumbuna:
+    name: Bumbuna
+    country: Sierra Leone
+    latitude: 9.03529
+    longitude: -11.76454
+    elevation: 140
+    utc_offset: 0
+    file: sierraleone-bumbuna.csv
+
+quality:
+  max_interpolated_gap_minutes: 15
+  min_daytime_coverage: 0.95      # a day below this is left out of daily totals
+  min_valid_days_per_month: 20    # a month below this gives no annual total
+
+# Simulated plant: a typical fixed-tilt crystalline-silicon system, for ranking sites.
+pv_system:
+  tilt_degrees: 12
+  azimuth_degrees: 180
+  temperature_coefficient: -0.0035   # per degree C
+  # PVWatts default of 14 % without its 2 % soiling term: soiling is measured here instead.
+  system_losses: 0.122
+  inverter_efficiency: 0.96
+  albedo: 0.2
+
+soiling:
+  recovery_step: 0.02       # a one-day rise this large means the panel was washed
+  clean_quantile: 0.95      # level of the module ratio taken as "both modules clean"
+  cleaning_intervals: [7, 14, 30]
+
+statistics:
+  bootstrap_samples: 5000
+  block_days: 30
+  confidence: 0.95
+  seed: 42

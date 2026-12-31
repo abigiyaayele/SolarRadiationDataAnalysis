@@ -1,0 +1,48 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "solar-potential"
+version = "1.0.0"
+description = "Solar site assessment for West Africa from one-minute ground measurements"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "matplotlib>=3.8",
+    "numpy>=1.26",
+    "pandas>=2.2,<4",
+    "pvlib>=0.11",
+    "pyarrow>=16",
+    "pyyaml>=6.0",
+    "scipy>=1.13",
+    "requests>=2.31",
+]
+
+[project.optional-dependencies]
+dashboard = ["streamlit>=1.40", "plotly>=5.20"]
+notebook = ["jupyterlab>=4", "nbconvert>=7"]
+dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.8", "mypy>=1.11", "pandas-stubs", "types-requests", "types-PyYAML", "pre-commit>=3.8"]
+
+[project.scripts]
+solar-potential = "solar_potential.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/solar_potential"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["notebooks/original"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "PD", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.mypy]
+python_version = "3.11"
+packages = ["solar_potential"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
